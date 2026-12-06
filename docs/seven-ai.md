@@ -25,21 +25,41 @@ Next.js, React, TypeScript, Google Gemini and the Vercel AI SDK. Firebase suppor
 
 ## System Architecture
 
-```mermaid
-flowchart LR
-    U[Chat interface] --> A[Authenticated chat handler] --> S[Conversation use case] --> G[Gemini adapter]
-    G --> U
-    U <--> H[Browser-local conversation history]
-    S -. Structured-response iteration .-> R[Tool and knowledge retrieval]
-```
+The existing team baseline streamed model text through the Vercel AI SDK. The later development iteration instead coordinated retrieval and a structured answer; the diagram shows that iteration, not a claim about a production release.
 
-The project snapshot contains an SDK-based streaming path. A separate iteration documented in the development chats used retrieval planning followed by a structured response. Its staged waiting cues and progressive display are described here as presentation behaviour. The release status of that iteration is still under review.
+```mermaid
+flowchart TD
+    U[Chat client] --> A[Authenticated handler]
+    A --> P[Model retrieval plan]
+    P --> R[Product knowledge and eligible tool candidates]
+    R --> G[Model structured response]
+    G --> V[Application validates suggestions]
+    V -->|Valid| O[Answer and shortcuts]
+    V -->|No eligible action| F[Answer only]
+    O --> U
+    F --> U
+    U <--> H[Browser-local history]
+```
 
 ## Engineering Decisions
 
-In the first prototype, the server generated the text while the browser calculated the tool suggestions separately. I chose one response contract for both so the answer and the shortcuts could stay in agreement. I also used the latest turn to anchor tool recommendations and brought recent history in selectively for genuine follow-ups. In the structured-response iteration, the model planned what to look up and generated a reply from retrieved candidates. The service checked suggested identifiers and could return an answer without a shortcut. Two model steps added latency and failure points, so the interface showed that a request was still being processed.
+### One response contract
 
-I separately investigated how existing SFIA retrieval could use skills and experience to rank assessment suggestions. That investigation defined where personalisation could enter the flow. The profile-aware extension remained a research proposal.
+The earlier prototype generated text on the server and calculated recommendations independently in the browser. When the user pivoted from pricing to a game, the two decisions could disagree. I worked on a unified server response so the answer and action refer to the same request. The latest turn anchors a topic change; relevant earlier turns remain available for genuine follow-ups.
+
+### The model proposes; the application constrains
+
+The structured development iteration uses one model step to plan retrieval and another to compose the answer using available candidates. A theoretical single-call alternative could be faster, but would still require access to the right candidate information and output validation. The two-stage approach separates retrieval from composition at the cost of additional latency and failure handling.
+
+The application limits recommendations to eligible candidates, removes duplicates and bounds the list. If the model proposes an unavailable option, the application can return an answer without that shortcut. These are product navigation recommendations, not unrestricted execution of external tools.
+
+For diagnosis, I separated the conversation focus, retrieval candidates, model choice and final validated action. That helps identify whether the problem occurred before generation or after it.
+
+### Local history and presentation
+
+I worked on browser-local recovery of multiple conversations. This is a straightforward way to restore the experience in the same browser, but does not provide cross-device history by itself. I distinguished the existing SDK transport stream from waiting cues and progressive presentation of the later structured response.
+
+I separately investigated profile-aware SFIA skill retrieval. The personalisation extension remained research.
 
 ## Technical Challenges
 
@@ -47,11 +67,12 @@ A user could refresh and still see history, then leave the chat route and return
 
 ## Outcomes
 
-The iteration demonstrated multi-turn conversations, relevant shortcuts and recovery from browser history.
-
-The final branch, rollout and usage are unverified.
+The development iteration demonstrated multi-turn conversations, relevant recommendations and recovery from local history. The original SDK streaming integration was a team baseline. The later structured iteration is documented as development work, not as a merged production release.
 
 ## Reflection
 
-- **Diagnose incorrect recommendations at each stage.** I would keep examples for a company question, a pricing-to-game pivot, a short follow-up and the ambiguous word “plan”. For each, I would check the retrieval topic, candidates, validation result and visible action. Reading the generated answer alone can miss a wrong shortcut.
-- **Measure feedback and test recovery separately.** I would capture time to the first visible waiting state and time to the full answer. Refresh, rapid conversation switching and older stored formats would be regression cases before deciding on cross-device history and its deletion rules.
+The most important error was treating an answer and a recommendation as if they could be independent. I would preserve the unified response and application-side validation even if the model orchestration were simplified.
+
+I would compare a single structured call with a two-stage planner/composer using a small evaluation set: a topic pivot, a short follow-up, a knowledge-only request and an ambiguous request. The comparison should separately measure relevance, invalid suggestions, latency and model cost. A simpler path is worthwhile if it preserves behaviour; no such benchmark is claimed here.
+
+If conversation history needed to follow users across devices, I would assess server-side storage, access control, retention and deletion before replacing local recovery. That changes privacy responsibilities as well as persistence. I would keep waiting feedback independent from transport streaming so users are not misled about whether a response is actually complete.

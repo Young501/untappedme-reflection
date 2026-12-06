@@ -27,23 +27,38 @@ Next.js, React, TypeScript, Firebase Authentication, Firestore and Cloud Storage
 ## System Architecture
 
 ```mermaid
-flowchart LR
-    E[Staff editor] --> A[Admin access checks] --> C[Learning Centre console]
-    C --> D[Catalogue use cases] --> F[Firebase content and media]
-    L[Learner catalogue] --> Q[Published catalogue queries] --> F
-    L --> W[Lesson viewing screen]
-    F --> W
-    Y[YouTube embed] --> W
-    W --> P[Learning progress and notes] --> S[Firestore]
+flowchart TD
+    E[Staff editor] --> A[Admin application]
+    A --> C[Catalogue and publish use cases]
+    C --> F[(Course content and placements)]
+    F --> Q[Learner catalogue]
+    Q --> W[Lesson viewer]
+    W --> P[Progress and notes use cases]
+    P --> S[(Persisted learner state)]
+    W --> T[Quiz submission]
+    T --> S
+    S --> J[Certificate eligibility]
 ```
+
+The catalogue contains content and placement information; learner-specific progress is a separate concern. Uploaded media and embedded YouTube content share the screen, but their playback capabilities are not identical.
 
 ## Engineering Decisions
 
-I treated sections, series and featured placements as catalogue concepts with distinct responsibilities. Staff could curate the catalogue without treating a placement as a new copy of a course. The main cost was more relationships and write paths to validate. Keeping those rules in use cases and using Firebase through repository interfaces gave the staff and learner applications a shared understanding of the content model.
+### Catalogue placement is not course content
 
-For uploaded lessons, I saved playback at configured intervals and flushed progress on pause or completion. The backend applied the course’s completion threshold. The YouTube embed shared the lesson screen, while the original timestamped-note seek relied on the uploaded video element.
+I separated courses, series, sections and featured placements. Staff can change how a course is discovered without treating each placement as a new copy of the course. This increases the relationships that need validation but avoids duplicated course content.
 
-I stored unfinished quiz checkpoints separately from scored submissions. Certificate eligibility uses persisted lesson progress and the course configuration, including whether an individual quiz is required.
+A later publication-state fix moved the browser's repeated update sequence into a backend use case. That gives callers a common place to apply the rule and reduces duplicate submissions. It does not, by itself, establish transaction-level atomicity.
+
+### Periodic progress and explicit update intent
+
+I saved uploaded-video progress at configured intervals and on pause or completion. Writing every player event would be wasteful; longer intervals, on the other hand, can increase the amount of progress lost during interruption. The server applies the configured completion threshold. The viewer waits for media metadata before seeking to the saved position.
+
+An optional-field bug exposed a different semantic problem: leaving a field unchanged is not the same as clearing it. I followed the clear intent through the editor and API to persisted data, using an explicit clear instruction in the development iteration. This keeps unrelated partial edits from removing a value.
+
+### Draft quiz state and completion
+
+Unfinished quiz checkpoints are stored separately from scored submissions. This allows learners to resume without treating a saved draft as a completed assessment. Certificate eligibility uses persisted progress and course requirements; I worked on integration with the existing certificate service.
 
 ## Technical Challenges
 
@@ -57,5 +72,8 @@ Later publication and completion fixes have separate verification records. Usage
 
 ## Reflection
 
-- **Follow one course across both roles.** I would save a staff draft, publish it and check catalogue visibility, required chapter states and learner resume. Changing media sources would also have an explicit check that cleared fields stay cleared after reopening the editor.
-- **Check progress by lesson type.** Uploaded video, embedded video, readings and quizzes need separate cases for saving, switching and reopening. I would include a timestamp that targets a different lesson, a note crossing paragraphs and a quiz restart that can affect completion and certificate eligibility.
+I would establish explicit update semantics at the application boundary before adding more editor features. Moving publication into a backend use case was a useful correction to the earlier browser-driven flow, and optional-field clearing showed why partial updates need a clear contract. For future evolution I would distinguish set, preserve and clear deliberately.
+
+For video progress, I would measure actual write frequency and acceptable resume error before changing the checkpoint interval. If usage increased, I would evaluate batching and recovery options, with a separate policy for uploaded video and embedded content.
+
+The most useful end-to-end acceptance scenario remains a single course moving from staff draft to publication, learner playback, assessment and certificate eligibility. That links the product outcome to the architecture rather than testing every component in isolation.
