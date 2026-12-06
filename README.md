@@ -1,10 +1,6 @@
-# UntappedMe
+# UntappedMe — Engineering Reflection
 
-Untapped Talent · Commercial Engineering Case Study
-
-> **Confidentiality**
->
-> This is a commercial engineering case study. The original commercial source code, prompts, configuration, unpublished course content and real user data are private.
+During my engineering internship at Untapped Talent, I worked on UntappedMe’s Seven AI assistant, Learning Centre and core platform features. The application was built for the company’s commercial product, so its source code remains private. This reflection covers my decisions around conversational recommendations, course delivery and keeping platform state useful across sessions.
 
 - [Seven AI](docs/seven-ai.md) · Conversational guidance and relevant tool recommendations.
 - [Learning Centre](docs/learning-centre.md) · Staff course management, video lessons, quizzes and certificates.

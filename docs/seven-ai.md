@@ -1,10 +1,6 @@
 # LLM-powered Chat Platform
 
-Untapped Talent · Commercial Engineering Case Study
-
-> **Confidentiality**
->
-> This is a commercial engineering case study. The original commercial source code, prompts, configuration, diagnostic data and real conversations are private.
+I worked on Seven AI during my engineering internship at Untapped Talent. It was part of the commercial UntappedMe platform, so the source code is private. This reflection focuses on how I handled topic changes, validated tool recommendations and restored conversations.
 
 [Project overview](../README.md) / [Engineering tickets](../TICKETS.md#seven-ai)
 

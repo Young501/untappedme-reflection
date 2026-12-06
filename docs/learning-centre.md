@@ -1,10 +1,6 @@
 # Learning Centre Admin Console and Learner Experience
 
-Untapped Talent · Commercial Engineering Case Study
-
-> **Confidentiality**
->
-> This is a commercial engineering case study. The original commercial source code, staff accounts, internal course material and learner data are private.
+I worked on the Learning Centre during my engineering internship at Untapped Talent, covering both the staff editor and the learner experience. It was part of the company’s commercial platform, so the source code is private. This reflection focuses on publishing, playback and tracking learner progress.
 
 [Project overview](../README.md) / [Engineering tickets](../TICKETS.md#learning-centre)
 

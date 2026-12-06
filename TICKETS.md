@@ -204,7 +204,7 @@ I specified a development readout for conversation focus, retrieval hints, the m
 
 - A synthetic topic pivot shows the correct latest turn and a distinguishable retrieval candidate set.
 - The diagnostic distinguishes a candidate that was retrieved and rejected from one that was never available.
-- A failed recommendation can be reproduced using synthetic inputs without including customer chats or internal prompts in the case study.
+- A failed recommendation can be reproduced using synthetic inputs without including customer chats or internal prompts in the project reflection.
 
 **Verification and status**
 
